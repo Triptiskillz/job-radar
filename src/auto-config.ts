@@ -90,9 +90,9 @@ export async function updateState(patch: Partial<AutoState>): Promise<AutoState>
 /** When the next automatic scan becomes due (null = due now / never ran). */
 export function nextDueAt(settings: AutoSettings, state: AutoState): string | null {
   if (HOSTED) {
-    // GitHub Actions runs every 30 minutes (at :00 and :30)
-    const step = 30 * 60_000;
-    return new Date(Math.ceil((Date.now() + 1) / step) * step).toISOString();
+    // GitHub Actions runs every 30 minutes, at :07 and :37
+    const step = 30 * 60_000, offset = 7 * 60_000;
+    return new Date(Math.ceil((Date.now() + 1 - offset) / step) * step + offset).toISOString();
   }
   if (!state.lastAutoStartedAt) return null;
   return new Date(Date.parse(state.lastAutoStartedAt) + settings.intervalMinutes * 60_000).toISOString();
