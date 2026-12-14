@@ -1,0 +1,49 @@
+{
+  "_help": "Copy this file to config/profile.json and fill in your details. Used by the Job Radar browser extension to fill application forms. null = leave that field for you to fill (it gets highlighted). Never put passwords here.",
+
+  "firstName": "Your",
+  "lastName": "Name",
+  "email": "you@example.com",
+  "phoneCountryCode": "+91",
+  "phone": "9999999999",
+
+  "city": "Ahmedabad",
+  "state": "Gujarat",
+  "country": "India",
+  "pincode": null,
+
+  "linkedin": "https://www.linkedin.com/in/your-profile",
+  "github": null,
+  "portfolio": null,
+
+  "currentCompany": "Your Company",
+  "currentTitle": "Software Engineer",
+  "totalExperienceYears": 3,
+  "skillYears": {
+    "node.js": 3, "javascript": 3, "typescript": 3, "express": 3, "postgresql": 3, "sql": 3, "rest api": 3, "backend": 3,
+    "nestjs": 2, "mysql": 2, "mongodb": 2, "redis": 2, "react": 2, "aws": 2, "docker": 2, "git": 3
+  },
+
+  "highestDegree": "B.Tech in Computer Science Engineering",
+  "university": "Your University",
+  "graduationYear": 2024,
+  "cgpa": null,
+
+  "noticePeriodDays": null,
+  "willingToRelocate": null,
+  "authorizedToWorkInIndia": true,
+
+  "compensation": {
+    "currentCtcInr": 600000,
+    "expectedCtcInr": {
+      "ahmedabadOrRemote": 800000,
+      "elsewhere": 900000
+    }
+  },
+
+  "howDidYouHear": "LinkedIn",
+
+  "resumePath": "/absolute/path/to/your-resume.pdf",
+
+  "coverLetter": "Hi {{company}} team,\n\nI'm applying for the {{title}} role. <2–3 lines about your experience>\n\nI'd love to bring that experience to {{company}}. My resume is attached.\n\nThanks,\nYour Name"
+}

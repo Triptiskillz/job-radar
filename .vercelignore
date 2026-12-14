@@ -1,0 +1,11 @@
+# never upload personal files or local data to Vercel
+.env
+.env*.local
+config/profile.json
+config/auto.json
+resume/
+*.pdf
+data/
+backup-*/
+.DS_Store
+config/criteria.local.json

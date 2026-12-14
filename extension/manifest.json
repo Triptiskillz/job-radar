@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Job Radar Autofill",
+  "version": "1.0.0",
+  "description": "Fills job application forms from your Job Radar profile. Never submits — you review and press Submit.",
+  "permissions": ["storage", "activeTab", "scripting"],
+  "host_permissions": ["http://localhost:4321/*", "http://127.0.0.1:4321/*", "https://*.vercel.app/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Job Radar Autofill", "default_popup": "popup.html" },
+  "content_scripts": [
+    {
+      "matches": ["https://*/*"],
+      "exclude_matches": [
+        "*://*.linkedin.com/*", "*://*.naukri.com/*", "*://mail.google.com/*", "*://www.google.com/*",
+        "*://*.hcaptcha.com/*", "*://challenges.cloudflare.com/*", "*://*.youtube.com/*",
+        "*://*.github.com/*", "*://*.atlassian.net/*", "*://*.bitbucket.org/*", "*://claude.ai/*", "*://*.vercel.app/*"
+      ],
+      "js": ["autofill.js"],
+      "all_frames": true,
+      "run_at": "document_idle"
+    }
+  ]
+}

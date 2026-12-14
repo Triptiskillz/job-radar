@@ -1,0 +1,21 @@
+data/
+node_modules/
+.env
+# personal details used by the autofill extension
+config/profile.json
+config/auto.json
+
+# local snapshots
+backup-*/
+
+# your resume (personal: phone/email)
+resume/
+.vercel/
+*.pdf
+.DS_Store
+.env*.local
+.vercel
+.env*
+
+# private criteria overrides (your name, current employer)
+config/criteria.local.json

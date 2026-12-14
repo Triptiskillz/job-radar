@@ -1,0 +1,27 @@
+{
+  "name": "job-radar",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Daily job scanner + dashboard (LinkedIn, foundit, Hirist, Himalayas, company ATS boards). Runs locally or on Vercel + Turso + GitHub Actions",
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "scan": "node --no-warnings src/run.ts",
+    "serve": "node --no-warnings src/server.ts",
+    "auto": "node --no-warnings src/auto.ts",
+    "auto:now": "node --no-warnings src/auto.ts --now",
+    "auto:test-email": "node --no-warnings src/auto.ts --test-email",
+    "push-profile": "node --no-warnings src/push-profile.ts",
+    "build:vercel": "node scripts/build-vercel.mjs",
+    "auto:daily": "node --no-warnings src/auto.ts --daily"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
+    "nodemailer": "^7.0.13"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

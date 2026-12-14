@@ -1,0 +1,40 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --bg:#fff; --text:#14181f; --muted:#5d6675; --border:#e3e6eb; --accent:#0f766e; --warn:#b45309; --bad:#b91c1c; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#151a21; --text:#e7eaf0; --muted:#a0a9b8; --border:#262e39; --accent:#2dd4bf; --warn:#fbbf24; --bad:#f87171; } }
+  body { margin:0; width:300px; background:var(--bg); color:var(--text); font:13px/1.45 system-ui, sans-serif; }
+  .wrap { padding:12px 14px; }
+  h1 { font-size:14px; margin:0 0 8px; }
+  .row { margin:6px 0; }
+  .muted { color:var(--muted); }
+  .warn { color:var(--warn); }
+  .bad { color:var(--bad); }
+  button { width:100%; padding:8px; border-radius:8px; border:0; background:var(--accent); color:#fff; font:inherit; font-weight:600; cursor:pointer; margin-top:8px; }
+  @media (prefers-color-scheme: dark) { button { color:#062a26; } }
+  label { display:flex; gap:6px; align-items:center; margin-top:10px; }
+  hr { border:0; border-top:1px solid var(--border); margin:10px 0; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Job Radar Autofill</h1>
+  <div id="status" class="row muted">Connecting…</div>
+  <div id="job" class="row"></div>
+  <div id="missing" class="row warn"></div>
+  <button id="fill">Fill this page</button>
+  <label><input type="checkbox" id="auto"> Fill automatically on application forms</label>
+  <hr>
+  <details id="srv"><summary class="muted">Server</summary>
+    <input id="base" placeholder="http://localhost:4321 or https://….vercel.app" style="width:100%;margin-top:6px;box-sizing:border-box">
+    <input id="key" type="password" placeholder="Password (hosted only)" style="width:100%;margin-top:6px;box-sizing:border-box">
+    <button id="saveSrv">Save server</button>
+  </details>
+  <div class="muted">Fills fields only. Captchas and the final <b>Submit</b> are always yours. <a id="dash" href="http://localhost:4321" target="_blank">Dashboard</a></div>
+</div>
+<script src="popup.js"></script>
+</body>
+</html>
