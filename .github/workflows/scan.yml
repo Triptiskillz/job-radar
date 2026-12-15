@@ -1,6 +1,9 @@
 # Job scan every 30 minutes (the Vercel dashboard can't run a 15–20 minute scan inside a serverless function).
 # Each scheduled run emails the new jobs when "Auto scan & email" is on (nothing is sent when there's nothing new).
 # Writes to the same Neon database the dashboard reads. Also started by the dashboard's "Scan now" buttons.
+# GitHub's cron is best-effort (on this repo it never fired), so the scan also keeps itself going:
+# a run started with mode "chain" waits for the next :07/:37 slot and then starts the next "chain" run.
+# Start the loop once with:  gh workflow run scan -f mode=chain
 name: scan
 
 on:
@@ -12,16 +15,15 @@ on:
         description: 'scan = scan only · auto = scan, then email new jobs · daily = scan, email if turned on'
         default: scan
         type: choice
-        options: [scan, auto, daily]
-
-concurrency:
-  group: scan
-  cancel-in-progress: false
+        options: [scan, auto, daily, chain]
 
 jobs:
   scan:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    concurrency: # one scan at a time; the wait below is outside this lock so "Scan now" isn't held up
+      group: scan
+      cancel-in-progress: false
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       SMTP_HOST: ${{ secrets.SMTP_HOST }}
@@ -45,3 +47,24 @@ jobs:
             auto)  node --no-warnings src/auto.ts --now ;;
             *)     node --no-warnings src/auto.ts --daily ;;
           esac
+
+  # Keeps the every-30-minutes loop alive: wait for the next :07/:37 slot, then start the next run.
+  next:
+    needs: scan
+    if: always() && github.event.inputs.mode == 'chain'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Wait for the next slot
+        run: |
+          now=$(date +%s)
+          slot=$(( ((now - 420) / 1800 + 1) * 1800 + 420 ))
+          echo "next run at $(date -u -d @$slot +%H:%M) UTC"
+          sleep $(( slot - now ))
+      - name: Start the next run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run scan --repo "${{ github.repository }}" --ref "${{ github.ref_name }}" -f mode=chain
