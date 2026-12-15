@@ -3,7 +3,7 @@ import { existsSync, openSync, readFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { timingSafeEqual } from 'node:crypto';
 import { spawn } from 'node:child_process';
-import { ROOT, STATUSES, kvGet, listJobs, listRuns, loadEnv, markApplyStarted, open, recentApplies, runActiveInDb, setStatus, type Status } from './db.ts';
+import { ROOT, STATUSES, kvGet, kvSet, listJobs, listRuns, loadEnv, markApplyStarted, open, recentApplies, runActiveInDb, setStatus, type Status } from './db.ts';
 import { isRunning as inProcess, loadCriteria, runScan } from './run.ts';
 import { HOSTED, LOG_PATH, MAX_INTERVAL, MIN_INTERVAL, TICK_MINUTES, cronInstalled, loadSettings, loadState, nextDueAt, saveSettings, syncCron } from './auto-config.ts';
 import { emailNewJobs, sendTestEmail } from './auto.ts';
@@ -62,7 +62,7 @@ function isTrusted(req: IncomingMessage): boolean {
 }
 
 /** Hosted "Scan now": start the GitHub Actions scan workflow (Vercel functions can't run a 10-minute scan). */
-async function dispatchScan(mode: 'scan' | 'auto' | 'daily'): Promise<void> {
+async function dispatchScan(mode: 'scan' | 'auto' | 'daily' | 'chain'): Promise<void> {
   const { GITHUB_TOKEN, GITHUB_REPO } = process.env;
   const missing = [!GITHUB_TOKEN && 'GITHUB_TOKEN', !GITHUB_REPO && 'GITHUB_REPO'].filter(Boolean);
   if (missing.length) throw new Error(`${missing.join(' and ')} not set on Vercel (Settings → Environment Variables), so Scan now can't start the GitHub Actions scan. The daily 08:00 IST scan still runs.`);
@@ -72,6 +72,29 @@ async function dispatchScan(mode: 'scan' | 'auto' | 'daily'): Promise<void> {
     body: JSON.stringify({ ref: 'main', inputs: { mode } }),
   });
   if (!r.ok) throw new Error(`GitHub: HTTP ${r.status} ${await r.text()}`);
+}
+
+/**
+ * The every-30-minutes scan is a loop of GitHub runs (each starts the next). If it ever breaks
+ * (GitHub outage, failed hand-off) this restarts it. Checked at most every 10 minutes, on dashboard
+ * visits and by the daily Vercel cron; only restarts when "Auto scan & email" is on.
+ */
+async function ensureLoop(force = false): Promise<string> {
+  const { GITHUB_TOKEN, GITHUB_REPO } = process.env;
+  if (!HOSTED || !GITHUB_TOKEN || !GITHUB_REPO) return 'skipped: not hosted';
+  if (!(await loadSettings()).enabled) return 'skipped: auto scan is off';
+  const last = Number(await kvGet('loop.checkedAt')) || 0;
+  if (!force && Date.now() - last < 10 * 60_000) return 'skipped: checked recently';
+  await kvSet('loop.checkedAt', String(Date.now()));
+  const r = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/actions/workflows/scan.yml/runs?per_page=20`, {
+    headers: { Authorization: `Bearer ${GITHUB_TOKEN}`, Accept: 'application/vnd.github+json', 'User-Agent': 'job-radar' },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!r.ok) return `GitHub: HTTP ${r.status}`;
+  const { workflow_runs = [] } = (await r.json()) as { workflow_runs?: { display_title: string; status: string }[] };
+  if (workflow_runs.some((w) => w.display_title === 'scan (loop)' && w.status !== 'completed')) return 'loop alive';
+  await dispatchScan('chain');
+  return 'loop restarted';
 }
 
 /** Public view of a job when hosted and locked: no notes, and your statuses aren't shown. */
@@ -119,7 +142,12 @@ export async function handler(req: IncomingMessage, res: ServerResponse) {
     if (req.method === 'GET' && url.pathname === '/api/session') {
       return send(res, 200, { hosted: HOSTED, unlocked: trusted, passwordSet: !HOSTED || !!process.env.JOB_RADAR_PASSWORD });
     }
+    if (req.method === 'GET' && url.pathname === '/api/cron/watchdog') {
+      // Vercel's daily cron (also safe for anyone to call: it only restarts the loop if it has stopped)
+      return send(res, 200, { result: await ensureLoop(true).catch((e) => `error: ${(e as Error).message}`) });
+    }
     if (req.method === 'GET' && url.pathname === '/api/jobs') {
+      await ensureLoop().catch((e) => console.error('loop check failed', e));
       const c = loadCriteria();
       let jobs = await listJobs();
       if (HOSTED && !trusted) jobs = jobs.filter((j) => j.status !== 'hidden').map(publicJob);

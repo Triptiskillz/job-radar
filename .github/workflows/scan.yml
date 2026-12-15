@@ -5,6 +5,7 @@
 # a run started with mode "chain" waits for the next :07/:37 slot and then starts the next "chain" run.
 # Start the loop once with:  gh workflow run scan -f mode=chain
 name: scan
+run-name: ${{ (github.event.inputs.mode == 'chain' || github.event_name == 'schedule') && 'scan (loop)' || 'scan' }}
 
 on:
   schedule:
@@ -51,7 +52,7 @@ jobs:
   # Keeps the every-30-minutes loop alive: wait for the next :07/:37 slot, then start the next run.
   next:
     needs: scan
-    if: always() && github.event.inputs.mode == 'chain'
+    if: always() && (github.event.inputs.mode == 'chain' || github.event_name == 'schedule')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
@@ -67,4 +68,13 @@ jobs:
       - name: Start the next run
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run scan --repo "${{ github.repository }}" --ref "${{ github.ref_name }}" -f mode=chain
+        run: |
+          # another loop already going (e.g. this was a cron run)? then don't start a second one
+          others=$(gh run list --repo "${{ github.repository }}" --workflow scan.yml --limit 20 --json databaseId,displayTitle,status \
+            --jq '[.[] | select(.displayTitle == "scan (loop)" and .status != "completed" and .databaseId != ${{ github.run_id }})] | length')
+          if [ "$others" -gt 0 ]; then echo "another loop run is active; not starting a second"; exit 0; fi
+          for i in 1 2 3 4 5; do
+            gh workflow run scan --repo "${{ github.repository }}" --ref "${{ github.ref_name }}" -f mode=chain && exit 0
+            echo "dispatch failed, retrying in 30s"; sleep 30
+          done
+          exit 1

@@ -44,6 +44,8 @@ writeFileSync(resolve(OUT, 'config.json'), JSON.stringify({
   routes: [
     { src: '^/api/(.*)$', dest: '/api' },
   ],
+  // daily safety net for the 30-minute scan loop (Hobby plan allows one cron a day)
+  crons: [{ path: '/api/cron/watchdog', schedule: '30 2 * * *' }],
 }, null, 2));
 
 console.log('built .vercel/output');
