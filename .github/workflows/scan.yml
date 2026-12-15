@@ -69,10 +69,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # another loop already going (e.g. this was a cron run)? then don't start a second one
-          others=$(gh run list --repo "${{ github.repository }}" --workflow scan.yml --limit 20 --json databaseId,displayTitle,status \
-            --jq '[.[] | select(.displayTitle == "scan (loop)" and .status != "completed" and .databaseId != ${{ github.run_id }})] | length')
-          if [ "$others" -gt 0 ]; then echo "another loop run is active; not starting a second"; exit 0; fi
+          # Two loops running? Only the older one steps aside (a newer active loop run carries on),
+          # so exactly one keeps going. (Both stepping aside on seeing each other once broke the loop.)
+          newer=$(gh run list --repo "${{ github.repository }}" --workflow scan.yml --limit 20 --json databaseId,displayTitle,status \
+            --jq '[.[] | select(.displayTitle == "scan (loop)" and .status != "completed" and .databaseId > ${{ github.run_id }})] | length')
+          if [ "$newer" -gt 0 ]; then echo "a newer loop run is active; it carries on"; exit 0; fi
           for i in 1 2 3 4 5; do
             gh workflow run scan --repo "${{ github.repository }}" --ref "${{ github.ref_name }}" -f mode=chain && exit 0
             echo "dispatch failed, retrying in 30s"; sleep 30
